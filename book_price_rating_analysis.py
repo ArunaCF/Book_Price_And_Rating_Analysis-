@@ -1,39 +1,47 @@
 
+# -*- coding: utf-8 -*-
+"""
+BOOK PRICE AND RATING ANALYSIS
+Project developed using Python, Pandas, Matplotlib and Seaborn.
+"""
+
+# --------------------------------------------------
+# 1. IMPORT LIBRARIES
+# --------------------------------------------------
+
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 from pathlib import Path
 
 # --------------------------------------------------
-# 1. SET PROJECT DIRECTORY
-# --------------------------------------------------
-
-if "__file__" in globals():
-    BASE_DIR = Path(__file__).resolve().parent
-else:
-    BASE_DIR = Path.cwd()
-
-# --------------------------------------------------
 # 2. LOAD DATASET
 # --------------------------------------------------
 
-file_path = BASE_DIR / "books_data.csv"
+BASE_DIR = Path(__file__).resolve().parent
+DATA_FILE = BASE_DIR / "books_data.csv"
 
-if not file_path.exists():
+if not DATA_FILE.exists():
     raise FileNotFoundError(
-        "books_data.csv not found. Place the CSV file "
-        "in the same folder as this Python file or notebook."
+        "books_data.csv not found. "
+        "Keep the dataset in the same folder as this Python file."
     )
 
-df = pd.read_csv(file_path)
+df = pd.read_csv(DATA_FILE)
 
-print("\n========== ORIGINAL DATASET ==========")
+print("\nFIRST 5 BOOK RECORDS:")
 print(df.head())
 
-print("\n========== DATASET INFORMATION ==========")
-print("Shape:", df.shape)
-print("\nColumns:", df.columns.tolist())
-print("\nMissing Values:")
+print("\nDATASET INFORMATION:")
+df.info()
+
+print("\nDATASET SHAPE:")
+print(df.shape)
+
+print("\nCOLUMN NAMES:")
+print(df.columns.tolist())
+
+print("\nMISSING VALUES:")
 print(df.isnull().sum())
 
 # --------------------------------------------------
@@ -42,19 +50,38 @@ print(df.isnull().sum())
 
 cleaned_df = df.copy()
 
-# Clean Price column
+print("\nORIGINAL DATASET SHAPE:")
+print(df.shape)
+
+print("\nCLEANED DATASET SHAPE:")
+print(cleaned_df.shape)
+
+print("\nAVAILABLE COLUMN NAMES:")
+print(df.columns.tolist())
+
+# Convert price into numeric format
+
 cleaned_df["Price"] = (
     cleaned_df["Price"]
     .astype(str)
     .str.replace("£", "", regex=False)
     .str.replace(",", "", regex=False)
+    .str.strip()
 )
 
 cleaned_df["Price"] = pd.to_numeric(
-    cleaned_df["Price"], errors="coerce"
+    cleaned_df["Price"],
+    errors="coerce"
 )
 
-# Convert written ratings into numbers
+print("\nCLEANED PRICE:")
+print(cleaned_df[["Price"]].head())
+
+print("\nPRICE DATA TYPE:")
+print(cleaned_df["Price"].dtype)
+
+# Convert rating words into numerical values
+
 rating_mapping = {
     "One": 1,
     "Two": 2,
@@ -65,161 +92,268 @@ rating_mapping = {
 
 cleaned_df["Rating"] = (
     cleaned_df["Rating"]
-    .replace(rating_mapping)
+    .astype(str)
+    .str.strip()
+    .str.title()
+    .map(rating_mapping)
 )
 
-cleaned_df["Rating"] = pd.to_numeric(
-    cleaned_df["Rating"], errors="coerce"
-)
+print("\nCLEANED RATINGS:")
+print(cleaned_df[["Rating"]].head())
 
-print("\n========== CLEANED DATASET ==========")
+print("\nCLEANED DATASET:")
 print(cleaned_df.head())
 
-print("\n========== CLEANED DATA SUMMARY ==========")
-print(cleaned_df[["Price", "Rating"]].describe())
+print("\nDATA TYPES:")
+print(cleaned_df.dtypes)
+
+print("\nMISSING VALUES:")
+print(cleaned_df.isnull().sum())
 
 # --------------------------------------------------
-# 4. BASIC DATA ANALYSIS
+# 4. BASIC STATISTICAL ANALYSIS
 # --------------------------------------------------
 
-total_books = len(cleaned_df)
+print("\nTOTAL NUMBER OF BOOKS:", len(cleaned_df))
 
-average_price = cleaned_df["Price"].mean()
-highest_price = cleaned_df["Price"].max()
-lowest_price = cleaned_df["Price"].min()
-average_rating = cleaned_df["Rating"].mean()
+print(
+    "\nAVERAGE BOOK PRICE:",
+    cleaned_df["Price"].mean()
+)
 
-print("\n========== BASIC ANALYSIS ==========")
-print("Total Number of Books:", total_books)
-print("Average Price: £", round(average_price, 2))
-print("Highest Price: £", round(highest_price, 2))
-print("Lowest Price: £", round(lowest_price, 2))
-print("Average Rating:", round(average_rating, 2))
+print(
+    "\nHIGHEST BOOK PRICE:",
+    cleaned_df["Price"].max()
+)
 
-# Availability analysis
-print("\n========== AVAILABILITY COUNT ==========")
+print(
+    "\nLOWEST BOOK PRICE:",
+    cleaned_df["Price"].min()
+)
+
+print(
+    "\nAVERAGE BOOK RATING:",
+    cleaned_df["Rating"].mean()
+)
+
+# Book availability
+
+print("\nBOOK AVAILABILITY:")
 print(cleaned_df["Availability"].value_counts())
 
-# Top 10 expensive books
-top_10_expensive = cleaned_df.nlargest(10, "Price")
+# Statistical summary
 
-print("\n========== TOP 10 EXPENSIVE BOOKS ==========")
-print(top_10_expensive[["Book Title", "Price"]])
+print("\nSTATISTICAL SUMMARY:")
+print(cleaned_df[["Price", "Rating"]].describe())
 
 # --------------------------------------------------
 # 5. DATA VISUALIZATION
 # --------------------------------------------------
 
-sns.set_style("whitegrid")
+sns.set_theme(style="whitegrid")
 
-# Chart 1: Price Distribution
+print("\nVisualization libraries imported successfully!")
+
+# Visualization 1: Distribution of Book Prices
+
 plt.figure(figsize=(10, 5))
+
 sns.histplot(
-    cleaned_df["Price"].dropna(),
+    data=cleaned_df,
+    x="Price",
     bins=20,
     kde=True
 )
+
 plt.title("Distribution of Book Prices")
-plt.xlabel("Price (£)")
+plt.xlabel("Book Price (£)")
 plt.ylabel("Number of Books")
 plt.tight_layout()
 plt.show()
 
-# Chart 2: Rating Count
+# Visualization 2: Distribution of Book Ratings
+
 plt.figure(figsize=(8, 5))
+
 sns.countplot(
     data=cleaned_df,
-    x="Rating",
-    order=[1, 2, 3, 4, 5]
+    x="Rating"
 )
-plt.title("Book Rating Distribution")
-plt.xlabel("Rating")
+
+plt.title("Distribution of Book Ratings")
+plt.xlabel("Book Rating")
 plt.ylabel("Number of Books")
 plt.tight_layout()
 plt.show()
 
-# Chart 3: Top 10 Expensive Books
+# --------------------------------------------------
+# 6. TOP 10 MOST EXPENSIVE BOOKS
+# --------------------------------------------------
+
+top_10_expensive = cleaned_df.sort_values(
+    by="Price",
+    ascending=False
+).head(10)
+
+print("\nTOP 10 MOST EXPENSIVE BOOKS:")
+print(top_10_expensive[["Book Title", "Price"]])
+
 plt.figure(figsize=(12, 6))
+
 sns.barplot(
     data=top_10_expensive,
     x="Price",
     y="Book Title"
 )
+
 plt.title("Top 10 Most Expensive Books")
 plt.xlabel("Price (£)")
 plt.ylabel("Book Title")
 plt.tight_layout()
 plt.show()
 
-# Chart 4: Availability Distribution
-plt.figure(figsize=(8, 6))
-cleaned_df["Availability"].value_counts().plot(
-    kind="pie",
+# --------------------------------------------------
+# 7. BOOK AVAILABILITY ANALYSIS
+# --------------------------------------------------
+
+availability_counts = cleaned_df[
+    "Availability"
+].value_counts()
+
+plt.figure(figsize=(7, 7))
+
+plt.pie(
+    availability_counts,
+    labels=availability_counts.index,
     autopct="%1.1f%%",
     startangle=90
 )
+
 plt.title("Book Availability Distribution")
-plt.ylabel("")
 plt.tight_layout()
 plt.show()
 
-# Chart 5: Average Price by Rating
-average_price_by_rating = (
-    cleaned_df.groupby("Rating")["Price"].mean().reset_index()
-)
+# --------------------------------------------------
+# 8. AVERAGE PRICE BY RATING
+# --------------------------------------------------
+
+rating_price = cleaned_df.groupby(
+    "Rating"
+)["Price"].mean()
+
+print("\nAVERAGE BOOK PRICE BY RATING:")
+print(rating_price)
 
 plt.figure(figsize=(8, 5))
+
 sns.barplot(
-    data=average_price_by_rating,
-    x="Rating",
-    y="Price"
+    x=rating_price.index,
+    y=rating_price.values
 )
+
 plt.title("Average Book Price by Rating")
-plt.xlabel("Rating")
+plt.xlabel("Book Rating")
 plt.ylabel("Average Price (£)")
 plt.tight_layout()
 plt.show()
 
 # --------------------------------------------------
-# 6. SAVE CLEANED DATASET
+# 9. SAVE CLEANED DATASET
 # --------------------------------------------------
 
 cleaned_file = BASE_DIR / "cleaned_books_data.csv"
 
-cleaned_df.to_csv(cleaned_file, index=False)
+cleaned_df.to_csv(
+    cleaned_file,
+    index=False
+)
 
 print("\nCleaned dataset saved successfully!")
-print("File:", cleaned_file)
 
 # --------------------------------------------------
-# 7. CREATE AND SAVE ANALYSIS SUMMARY
+# 10. CREATE ANALYSIS SUMMARY
 # --------------------------------------------------
 
-summary_df = pd.DataFrame({
-    "Metric": [
-        "Total Books",
-        "Average Price",
-        "Highest Price",
-        "Lowest Price",
-        "Average Rating"
-    ],
-    "Value": [
-        total_books,
-        round(average_price, 2),
-        round(highest_price, 2),
-        round(lowest_price, 2),
-        round(average_rating, 2)
-    ]
-})
+summary = {
+    "Total Books": len(cleaned_df),
+    "Average Price": cleaned_df["Price"].mean(),
+    "Highest Price": cleaned_df["Price"].max(),
+    "Lowest Price": cleaned_df["Price"].min(),
+    "Average Rating": cleaned_df["Rating"].mean()
+}
 
-print("\n========== FINAL ANALYSIS REPORT ==========")
+summary_df = pd.DataFrame([summary])
+
+print("\nANALYSIS SUMMARY:")
 print(summary_df)
 
 summary_file = BASE_DIR / "book_analysis_summary.csv"
 
-summary_df.to_csv(summary_file, index=False)
+summary_df.to_csv(
+    summary_file,
+    index=False
+)
 
 print("\nAnalysis summary saved successfully!")
-print("File:", summary_file)
 
-print("\n========== PROJECT COMPLETED SUCCESSFULLY ==========")
+# --------------------------------------------------
+# 11. COMPLETE BOOK ANALYSIS REPORT
+# --------------------------------------------------
+
+print("\n" + "=" * 50)
+
+print("BOOK PRICE AND RATING ANALYSIS REPORT")
+
+print("=" * 50)
+
+print("\n1. DATASET OVERVIEW")
+
+print("Total Books:", len(cleaned_df))
+
+print("Total Columns:", len(cleaned_df.columns))
+
+print("\n2. PRICE ANALYSIS")
+
+print(
+    "Average Price: £",
+    round(cleaned_df["Price"].mean(), 2)
+)
+
+print(
+    "Highest Price: £",
+    round(cleaned_df["Price"].max(), 2)
+)
+
+print(
+    "Lowest Price: £",
+    round(cleaned_df["Price"].min(), 2)
+)
+
+print("\n3. RATING ANALYSIS")
+
+print(
+    "Average Rating:",
+    round(cleaned_df["Rating"].mean(), 2)
+)
+
+print("Highest Rating:", cleaned_df["Rating"].max())
+
+print("Lowest Rating:", cleaned_df["Rating"].min())
+
+print("\n4. RATING DISTRIBUTION")
+
+print(
+    cleaned_df["Rating"].value_counts().sort_index()
+)
+
+print("\n5. AVAILABILITY ANALYSIS")
+
+print(cleaned_df["Availability"].value_counts())
+
+print("\n" + "=" * 50)
+
+print("REPORT COMPLETED")
+
+print("=" * 50)
+
+print("\nPROJECT EXECUTED SUCCESSFULLY!")
